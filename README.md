@@ -2,14 +2,14 @@
 
 Airflow Unfactor helps an AI coding assistant convert Apache Airflow DAGs into Prefect flows. The local MCP server reads your DAG, looks up Prefect equivalents, and checks the syntax of the code your assistant writes.
 
-This is the PrefectLabs fork of [George Coyne’s Airflow Unfactor](https://github.com/gabcoyne/airflow-unfactor). The quickstart uses the original [1.0.0 release on PyPI](https://pypi.org/project/airflow-unfactor/1.0.0/).
+This is the PrefectLabs fork of [George Coyne’s Airflow Unfactor](https://github.com/gabcoyne/airflow-unfactor). The commands below use the PrefectLabs branch. The original PyPI release does not include the file protections or updated documentation search.
 
 ## Convert your first DAG
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use a coding assistant that supports local MCP servers. With Claude Code, run this in your project directory.
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/) and use a coding assistant that supports local MCP servers. With Claude Code, run this in your project directory.
 
 ```bash
-claude mcp add airflow-unfactor -- uvx airflow-unfactor==1.0.0
+claude mcp add airflow-unfactor -- uvx --from git+https://github.com/prefectlabs/airflow-unfactor.git@main airflow-unfactor
 ```
 
 For other clients, add this entry to your MCP configuration.
@@ -19,7 +19,7 @@ For other clients, add this entry to your MCP configuration.
   "mcpServers": {
     "airflow-unfactor": {
       "command": "uvx",
-      "args": ["airflow-unfactor==1.0.0"]
+      "args": ["--from", "git+https://github.com/prefectlabs/airflow-unfactor.git@main", "airflow-unfactor"]
     }
   }
 }
@@ -30,6 +30,12 @@ Start a new session. The assistant receives the full DAG source, so remove crede
 > Use airflow-unfactor to convert `dags/my_etl.py` into a Prefect 3 flow in `flows/my_etl.py`. Leave the DAG unchanged. Validate the flow and list any scheduling, retry, or connection settings I need to configure separately.
 
 Review the generated code before running it. Syntax validation cannot verify behavior. Run both workflows with the same test inputs in an isolated environment and compare results before switching schedules.
+
+## File access and documentation search
+
+Run the server with access only to the project files you intend to share. It can read paths available to your account. The optional `search_prefect_docs` tool sends its query to the Prefect documentation server. Set `MCP_PREFECT_ENABLED=false` in the server environment to disable it.
+
+Use `scaffold` in a new or empty directory. If you plan to call `generate_deployment`, set `include_prefect_yaml` to `false` when scaffolding and provide the schedule during deployment generation. The write tools refuse to replace existing files. To update a project, generate files in a separate directory and review the diff.
 
 ## How It Works
 
