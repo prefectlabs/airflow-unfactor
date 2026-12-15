@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from airflow_unfactor.tools.output import create_file
+
 # Airflow preset schedule names → cron equivalents (matches scaffold.py)
 _PRESET_CRON: dict[str, str] = {
     "@daily": "0 0 * * *",
@@ -139,7 +141,7 @@ async def generate_deployment(
     content = _build_prefect_yaml(project_name=project_name, flows=flows)
 
     prefect_yaml = output_dir / "prefect.yaml"
-    prefect_yaml.write_text(content)
+    create_file(prefect_yaml, content)
 
     deployment_names = [_slugify(f["flow_name"]) for f in flows]
 
