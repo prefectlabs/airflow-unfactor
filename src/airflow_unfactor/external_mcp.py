@@ -4,6 +4,7 @@ Uses FastMCP Client to communicate with the Prefect MCP server
 via the Streamable HTTP transport. Errors are returned explicitly.
 """
 
+import asyncio
 import os
 from typing import Any
 
@@ -34,19 +35,17 @@ async def search_prefect_mcp(query: str) -> dict[str, Any]:
     url = os.getenv("MCP_PREFECT_URL", DEFAULT_PREFECT_URL).rstrip("/")
 
     try:
-        async with Client(url) as client:
-            result = await client.call_tool("SearchPrefect", {"query": query})
-            # Extract text content from CallToolResult
-            results = []
-            for item in result.content:
-                if hasattr(item, "text"):
-                    results.append(item.text)  # type: ignore[union-attr]
+        async with asyncio.timeout(DEFAULT_TIMEOUT), Client(url) as client:
+            result = await client.call_tool("search_prefect", {"query": query})
+            results = [item.text for item in result.content if item.type == "text"]
             return {"results": results, "query": query, "source": url}
+    except TimeoutError:
+        return {"error": f"Prefect MCP request timed out after {DEFAULT_TIMEOUT}s"}
     except Exception as e:
         error_msg = str(e)
         if "connect" in error_msg.lower() or "refused" in error_msg.lower():
             return {
-                "error": f"Cannot connect to Prefect MCP at {url}. Run 'colin run' for cached context."
+                "error": f"Cannot connect to Prefect MCP at {url}. Use lookup_concept for offline mappings."
             }
         if "timeout" in error_msg.lower():
             return {"error": f"Prefect MCP request timed out after {DEFAULT_TIMEOUT}s"}

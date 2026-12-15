@@ -98,7 +98,7 @@ async def search_prefect_docs(query: str) -> str:
     """Search current Prefect documentation via the Prefect MCP server.
 
     For real-time queries beyond what Colin pre-compiled. Returns
-    search results or an error with suggestion to run 'colin run'.
+    search results or an error if the search fails.
 
     Args:
         query: Search query for Prefect docs.

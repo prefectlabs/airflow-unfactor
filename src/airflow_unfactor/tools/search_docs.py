@@ -19,7 +19,7 @@ async def search_prefect_docs(query: str) -> str:
         query: Search query for Prefect docs.
 
     Returns:
-        JSON with search results, or error with suggestion to run 'colin run'.
+        JSON with search results, or an error if the search fails.
     """
     result = await search_prefect_mcp(query)
     return json.dumps(result, indent=2)
