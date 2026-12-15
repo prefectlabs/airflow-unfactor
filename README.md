@@ -1,25 +1,35 @@
-# airflow-unfactor
+# Airflow Unfactor
 
-[![Tests](https://github.com/gabcoyne/airflow-unfactor/actions/workflows/test.yml/badge.svg)](https://github.com/gabcoyne/airflow-unfactor/actions/workflows/test.yml)
-[![PyPI](https://img.shields.io/pypi/v/airflow-unfactor)](https://pypi.org/project/airflow-unfactor/)
-[![License](https://img.shields.io/github/license/gabcoyne/airflow-unfactor)](LICENSE)
+Airflow Unfactor helps an AI coding assistant convert Apache Airflow DAGs into Prefect flows. The local MCP server reads your DAG, looks up Prefect equivalents, and checks the syntax of the code your assistant writes.
 
-An MCP server that converts Apache Airflow DAGs into Prefect flows. Point it at a DAG, and the LLM generates idiomatic Prefect code. Not a template with TODOs — working code. Built with [FastMCP](https://github.com/jlowin/fastmcp).
+This is the PrefectLabs fork of [George Coyne’s Airflow Unfactor](https://github.com/gabcoyne/airflow-unfactor). The quickstart uses the original [1.0.0 release on PyPI](https://pypi.org/project/airflow-unfactor/1.0.0/).
 
-## Install
+## Convert your first DAG
 
-[![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=airflow-unfactor&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhaXJmbG93LXVuZmFjdG9yIl19)
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=airflow-unfactor&config=%7B%22name%22%3A%22airflow-unfactor%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22airflow-unfactor%22%5D%7D)
-
-**Claude Code** — one line:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use a coding assistant that supports local MCP servers. With Claude Code, run this in your project directory.
 
 ```bash
-claude mcp add airflow-unfactor -- uvx airflow-unfactor
+claude mcp add airflow-unfactor -- uvx airflow-unfactor==1.0.0
 ```
 
-**Claude Desktop** and other clients — see [manual config](#manual-config) below.
+For other clients, add this entry to your MCP configuration.
 
-Then ask your LLM: *"Convert the DAG in `dags/my_etl.py` to a Prefect flow."*
+```json
+{
+  "mcpServers": {
+    "airflow-unfactor": {
+      "command": "uvx",
+      "args": ["airflow-unfactor==1.0.0"]
+    }
+  }
+}
+```
+
+Start a new session. The assistant receives the full DAG source, so remove credentials and use a model approved for your code. Try the [example](#example) below or substitute your own DAG path.
+
+> Use airflow-unfactor to convert `dags/my_etl.py` into a Prefect 3 flow in `flows/my_etl.py`. Leave the DAG unchanged. Validate the flow and list any scheduling, retry, or connection settings I need to configure separately.
+
+Review the generated code before running it. Syntax validation cannot verify behavior. Run both workflows with the same test inputs in an isolated environment and compare results before switching schedules.
 
 ## How It Works
 
@@ -37,58 +47,9 @@ The server exposes seven tools over MCP. The LLM reads raw DAG source code, look
 
 No AST parsing. No template engine. The LLM reads the code directly, just like a developer would.
 
-## Manual config
-
-The buttons above and the `claude mcp add` command both register the server with `uvx`, which downloads it on first run — no separate `pip install` needed. To install the package directly anyway: `pip install airflow-unfactor` or `uv pip install airflow-unfactor`.
-
-<details>
-<summary><strong>Claude Desktop</strong> — <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></summary>
-
-```json
-{
-  "mcpServers": {
-    "airflow-unfactor": {
-      "command": "uvx",
-      "args": ["airflow-unfactor"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Claude Code</strong> — <code>.mcp.json</code> in your project</summary>
-
-```json
-{
-  "mcpServers": {
-    "airflow-unfactor": {
-      "command": "uvx",
-      "args": ["airflow-unfactor"]
-    }
-  }
-}
-```
-</details>
-
-<details>
-<summary><strong>Cursor</strong> — MCP settings</summary>
-
-```json
-{
-  "mcpServers": {
-    "airflow-unfactor": {
-      "command": "uvx",
-      "args": ["airflow-unfactor"]
-    }
-  }
-}
-```
-</details>
-
 ## Example
 
-**Airflow DAG:**
+Save this Airflow 2.10 example as `dags/my_etl.py`.
 ```python
 from airflow import DAG
 from airflow.operators.python import PythonOperator
@@ -100,13 +61,13 @@ def transform(ti):
     data = ti.xcom_pull(task_ids="extract")
     return [u * 2 for u in data["users"]]
 
-with DAG("my_etl", ...) as dag:
+with DAG("my_etl", schedule=None, catchup=False) as dag:
     t1 = PythonOperator(task_id="extract", python_callable=extract)
     t2 = PythonOperator(task_id="transform", python_callable=transform)
     t1 >> t2
 ```
 
-**Generated Prefect flow:**
+A corresponding Prefect flow in `flows/my_etl.py` should return `[2, 4, 6]`.
 ```python
 from prefect import flow, task
 
@@ -123,6 +84,9 @@ def my_etl():
     data = extract()
     result = transform(data)
     return result
+
+if __name__ == "__main__":
+    assert my_etl() == [2, 4, 6]
 ```
 
 The `>>` dependency chain becomes explicit data passing through return values. XCom is gone. It's just Python.
@@ -140,15 +104,15 @@ Full docs: [gabcoyne.github.io/airflow-unfactor](https://gabcoyne.github.io/airf
 ## Development
 
 ```bash
-git clone https://github.com/gabcoyne/airflow-unfactor.git
+git clone https://github.com/prefectlabs/airflow-unfactor.git
 cd airflow-unfactor
-uv sync
+uv sync --extra dev
 
 # Run tests
-uv run pytest
+uv run --extra dev pytest
 
 # Lint
-uv run ruff check --fix
+uv run --extra dev ruff check
 
 # Compile translation knowledge
 cd colin && colin run
