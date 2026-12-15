@@ -21,6 +21,7 @@ classifiers = [
 
 dependencies = [
     "fastmcp>=2.14.0",
+    "pyyaml>=6",
 ]
 
 [project.optional-dependencies]

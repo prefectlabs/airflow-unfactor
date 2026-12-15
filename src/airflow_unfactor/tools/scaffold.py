@@ -37,17 +37,10 @@ def _schedule_yaml(schedule_interval: str | None) -> str:
 
     interval = schedule_interval.strip()
 
-    # Preset alias conversion
-    if interval in _PRESET_CRON:
-        cron = _PRESET_CRON[interval]
-        return f'    schedules:\n      - cron: "{cron}"\n'
-
-    # Interval in seconds (pure digits)
     if interval.isdigit():
-        return f"    schedules:\n      - interval: {interval}\n"
-
-    # Cron expression (contains spaces or starts with @)
-    return f'    schedules:\n      - cron: "{interval}"\n'
+        return f"    schedules:\n      - interval: {int(interval)}\n"
+    cron = _PRESET_CRON.get(interval, interval)
+    return f"    schedules:\n      - cron: {json.dumps(cron)}\n"
 
 
 async def scaffold_project(
