@@ -15,11 +15,12 @@ async def test_tool_annotations():
     for tool in tools:
         hints = tool.annotations
         assert hints is not None
-        assert hints.readOnlyHint == (
+        wire = hints.model_dump(by_alias=True)
+        assert wire["readOnlyHint"] == (
             tool.name in {"read_dag", "lookup_concept", "validate", "search_prefect_docs"}
         )
-        assert hints.openWorldHint == (tool.name == "search_prefect_docs")
-        assert hints.destructiveHint is False
+        assert wire["openWorldHint"] == (tool.name == "search_prefect_docs")
+        assert wire["destructiveHint"] is False
 
 
 @pytest.mark.asyncio
