@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
-ASTRONOMER_TOYS = FIXTURES_DIR / "astronomer-2-9" / "dags" / "toys"
 SNAPSHOTS_DIR = FIXTURES_DIR / "snapshots"
 
 
@@ -16,11 +15,6 @@ def simple_etl_dag():
 @pytest.fixture
 def fixtures_dir():
     return FIXTURES_DIR
-
-
-@pytest.fixture
-def astronomer_toys_dir():
-    return ASTRONOMER_TOYS
 
 
 @pytest.fixture
