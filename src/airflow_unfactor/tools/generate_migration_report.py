@@ -6,6 +6,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from airflow_unfactor.tools.output import create_file
+
 # Known manual action types → Prefect documentation URLs
 PREFECT_DOC_LINKS: dict[str, str] = {
     "setup_work_pool": "https://docs.prefect.io/concepts/work-pools",
@@ -203,7 +205,7 @@ async def generate_migration_report(
 """
 
     report_path = output_dir / "MIGRATION.md"
-    report_path.write_text(content)
+    create_file(report_path, content)
 
     return json.dumps(
         {

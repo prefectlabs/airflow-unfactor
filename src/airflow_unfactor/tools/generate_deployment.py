@@ -2,17 +2,13 @@
 
 import json
 from pathlib import Path
+from textwrap import indent
 from typing import Any
 
-# Airflow preset schedule names → cron equivalents (matches scaffold.py)
-_PRESET_CRON: dict[str, str] = {
-    "@daily": "0 0 * * *",
-    "@hourly": "0 * * * *",
-    "@weekly": "0 0 * * 0",
-    "@monthly": "0 0 1 * *",
-    "@yearly": "0 0 1 1 *",
-    "@annually": "0 0 1 1 *",
-}
+import yaml
+
+from airflow_unfactor.tools.output import create_file
+from airflow_unfactor.tools.scaffold import _schedule_yaml
 
 
 def _slugify(name: str) -> str:
@@ -30,35 +26,17 @@ def _flow_to_deployment_yaml(
     dataset_triggers: list[str] | None = None,
 ) -> str:
     """Build the YAML block for a single deployment entry."""
-    slug = _slugify(flow_name)
-    lines = [f"  - name: {slug}"]
-
+    fields: dict[str, Any] = {"name": _slugify(flow_name), "entrypoint": entrypoint}
     if description:
-        lines.append(f"    description: {description}")
-
-    lines.append(f"    entrypoint: {entrypoint}")
-
-    if tags:
-        quoted_tags = ", ".join('"' + t + '"' for t in tags)
-        lines.append(f"    tags: [{quoted_tags}]")
-
+        fields["description"] = description
     if parameters:
-        lines.append("    parameters:")
-        for k, v in parameters.items():
-            if isinstance(v, str):
-                lines.append(f'      {k}: "{v}"')
-            else:
-                lines.append(f"      {k}: {v}")
-
-    if schedule:
-        schedule = schedule.strip()
-        if schedule in _PRESET_CRON:
-            cron = _PRESET_CRON[schedule]
-            lines.append(f'    schedules:\n      - cron: "{cron}"')
-        elif schedule.isdigit():
-            lines.append(f"    schedules:\n      - interval: {schedule}")
-        else:
-            lines.append(f'    schedules:\n      - cron: "{schedule}"')
+        fields["parameters"] = parameters
+    lines = [indent(yaml.safe_dump([fields], sort_keys=False).rstrip("\n"), "  ")]
+    if tags:
+        lines.append(f"    tags: {json.dumps(tags)}")
+    schedule_block = _schedule_yaml(schedule)
+    if schedule_block:
+        lines.append(schedule_block.rstrip("\n"))
 
     if dataset_triggers:
         lines.append(
@@ -66,7 +44,9 @@ def _flow_to_deployment_yaml(
         )
         lines.append("    # Create an Automation for each dataset trigger below:")
         for ds in dataset_triggers:
-            lines.append(f"    #   - trigger: event on dataset '{ds}' → run this deployment")
+            lines.append(
+                f"    #   - trigger: event on dataset {json.dumps(ds)} → run this deployment"
+            )
         lines.append("    # See: https://docs.prefect.io/concepts/automations")
 
     lines.append("    work_pool: *default_pool")
@@ -90,13 +70,13 @@ def _build_prefect_yaml(
     return f"""# Prefect deployment configuration
 # See: https://docs.prefect.io/concepts/deployments/
 
-name: {project_name}
+{yaml.safe_dump({"name": project_name}).rstrip()}
 prefect-version: 3.0.0
 
 # Configure your repository pull step:
 # pull:
 #   - prefect.deployments.steps.git_clone:
-#       repository: https://github.com/org/{project_name}
+#       repository: https://github.com/org/your-repository
 #       branch: main
 
 definitions:
@@ -139,7 +119,7 @@ async def generate_deployment(
     content = _build_prefect_yaml(project_name=project_name, flows=flows)
 
     prefect_yaml = output_dir / "prefect.yaml"
-    prefect_yaml.write_text(content)
+    create_file(prefect_yaml, content)
 
     deployment_names = [_slugify(f["flow_name"]) for f in flows]
 

@@ -4,6 +4,8 @@
 import asyncio
 import json
 
+import yaml
+
 from airflow_unfactor.tools.generate_deployment import (
     _build_prefect_yaml,
     _flow_to_deployment_yaml,
@@ -202,3 +204,19 @@ class TestGenerateDeploymentTool:
         )
         content = (tmp_path / "prefect.yaml").read_text()
         assert "name: my-etl-flow" in content
+
+
+def test_deployment_round_trip():
+    metadata = {
+        "description": 'Load: "daily"\nFrom #warehouse',
+        "parameters": {"cutoff": None, "filters": ["on", False, 1, {"key": "2024-01-01"}]},
+        "tags": ['team "a"', "east: west"],
+        "entrypoint": "flow.py:etl",
+    }
+    content = _build_prefect_yaml("on", [{"flow_name": "etl", "schedule": "@once", **metadata}])
+    project = yaml.safe_load(content)
+    assert project["name"] == "on"
+    (deployment,) = project["deployments"]
+    assert "schedules" not in deployment
+    for key, value in metadata.items():
+        assert deployment[key] == value

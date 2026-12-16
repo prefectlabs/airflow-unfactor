@@ -181,6 +181,7 @@ Generate a Prefect project directory structure.
     "flow_names": { "type": ["array", "null"], "items": { "type": "string" }, "description": "List of flow names to create directories for" },
     "include_docker": { "type": "boolean", "default": true },
     "include_github_actions": { "type": "boolean", "default": true },
+    "include_prefect_yaml": { "type": "boolean", "default": true },
     "schedule_interval": { "type": ["string", "null"], "description": "Cron string, preset (@daily etc.), seconds, or None" }
   },
   "required": ["output_directory"]

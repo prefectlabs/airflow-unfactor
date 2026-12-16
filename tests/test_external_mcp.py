@@ -12,6 +12,7 @@ def _mock_call_tool_result(texts: list[str]):
     items = []
     for text in texts:
         item = MagicMock()
+        item.type = "text"
         item.text = text
         items.append(item)
     result.content = items
@@ -46,7 +47,7 @@ class TestSearchPrefectMCP:
         assert len(result["results"]) == 1
         assert "Prefect Flows" in result["results"][0]
         assert result["query"] == "Prefect flows"
-        mock_client.call_tool.assert_called_once_with("SearchPrefect", {"query": "Prefect flows"})
+        mock_client.call_tool.assert_called_once_with("search_prefect", {"query": "Prefect flows"})
 
     def test_connection_error_returns_error(self, monkeypatch):
         """Connection failure returns descriptive error."""
@@ -102,3 +103,19 @@ class TestSearchPrefectMCP:
 
         # Should attempt the call (not return "disabled")
         assert "disabled" not in result.get("error", "")
+
+
+def test_timeout_includes_connection_setup(monkeypatch):
+    monkeypatch.setenv("MCP_PREFECT_ENABLED", "true")
+    monkeypatch.setattr("airflow_unfactor.external_mcp.DEFAULT_TIMEOUT", 0)
+    client = AsyncMock()
+
+    async def slow_connect():
+        await asyncio.sleep(0.1)
+        return client
+
+    client.__aenter__.side_effect = slow_connect
+    with patch("airflow_unfactor.external_mcp.Client", return_value=client):
+        result = asyncio.run(search_prefect_mcp("retries"))
+    assert "timed out" in result["error"]
+    client.call_tool.assert_not_called()

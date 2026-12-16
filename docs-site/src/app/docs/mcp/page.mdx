@@ -90,7 +90,7 @@ Syntax-check generated Prefect code and return both sources for structural compa
 
 ### `scaffold`
 
-Generate a Prefect project directory structure following `prefecthq/flows` conventions. Does not generate flow code.
+Create a project in a new or empty directory. To call `generate_deployment` next, set `include_prefect_yaml` to `false` and pass the schedule to `generate_deployment` instead. The server refuses to overwrite existing files.
 
 **Input:**
 ```json
@@ -101,6 +101,7 @@ Generate a Prefect project directory structure following `prefecthq/flows` conve
   "flow_names": ["my_flow"],
   "include_docker": true,
   "include_github_actions": true,
+  "include_prefect_yaml": true,
   "schedule_interval": "@daily"
 }
 ```

@@ -125,6 +125,7 @@ class TestToolParameters:
             "flow_names",
             "include_docker",
             "include_github_actions",
+            "include_prefect_yaml",
             "schedule_interval",
         }
         assert live_params == expected_params, (

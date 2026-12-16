@@ -27,13 +27,13 @@ class TestSearchPrefectDocs:
             "airflow_unfactor.tools.search_docs.search_prefect_mcp",
             new_callable=AsyncMock,
             return_value={
-                "error": "Cannot connect to Prefect MCP at https://docs.prefect.io/mcp. Run 'colin run' for cached context."
+                "error": "Cannot connect to Prefect MCP at https://docs.prefect.io/mcp. Use lookup_concept for offline mappings."
             },
         ):
             result = json.loads(asyncio.run(search_prefect_docs("test")))
 
         assert "error" in result
-        assert "colin run" in result["error"]
+        assert "lookup_concept" in result["error"]
 
     def test_returns_disabled_error(self):
         """Disabled MCP returns disabled error."""
